@@ -1,0 +1,38 @@
+{
+  "name": "weather-currency-api",
+  "version": "1.0.0",
+  "description": "Aggregator REST API: current weather and currency conversion from public APIs, with caching, rate limiting, validation and clean error mapping. Node.js and Express.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-force-exit tests/*.test.js",
+    "lint": "eslint ."
+  },
+  "keywords": [
+    "api",
+    "aggregator",
+    "cache",
+    "rate-limit",
+    "express",
+    "weather",
+    "currency"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.1",
+    "helmet": "^8.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.13.0"
+  }
+}
