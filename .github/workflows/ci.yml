@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Dependency audit (warn only)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+      - name: Tests
+        run: npm test
+
+  docker:
+    name: Docker (build + smoke test)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build and start the container
+        run: docker compose up -d --build --wait --wait-timeout 120
+
+      - name: Smoke test (no internet needed)
+        run: |
+          set -euo pipefail
+          API=http://localhost:3002
+
+          curl -fsS "$API/health"
+
+          # Same currency never calls a provider, so it works anywhere
+          curl -fsS "$API/api/currency/convert?from=usd&to=USD&amount=7" | jq -e '.result == 7'
+
+          # Validation is answered by us, before any provider call
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "$API/api/weather?city=a")" = "400" ]
+          echo "Smoke test OK"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

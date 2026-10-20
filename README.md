@@ -1,5 +1,7 @@
 # Weather & Currency API
 
+[![CI](https://github.com/KlebersonDuarte/weather-currency-api/actions/workflows/ci.yml/badge.svg)](https://github.com/KlebersonDuarte/weather-currency-api/actions/workflows/ci.yml)
+
 An **aggregator API** built with **Node.js and Express**. It sits in front of two free public APIs and gives your frontend one clean, fast, safe interface:
 
 - **Weather** by city name ([Open-Meteo](https://open-meteo.com), no key needed)
