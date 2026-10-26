@@ -95,7 +95,7 @@ docker compose up --build      # http://localhost:3002
 
 ## Configuration
 
-Everything is optional; copy `.env.example` to `.env` to change anything. The `.env` file is read with Node's built-in `process.loadEnvFile`, and real environment variables always win.
+Everything is optional: the defaults work without any file. Copy `.env.example` to `.env` to change a value; Docker Compose passes that file to the container too (`PORT` is fixed at 3002 there). The `.env` file is read with Node's built-in `process.loadEnvFile`, and real environment variables always win.
 
 | Variable                                   | Default      | Description                                         |
 | ------------------------------------------ | ------------ | --------------------------------------------------- |
