@@ -6,18 +6,15 @@ import { describeWeatherCode } from "../weatherCodes.js";
 export function weatherRouter({ weather, cache, ttl }) {
   const router = Router();
 
-  // GET /api/weather?city=Sao Paulo
   router.get("/", async (req, res) => {
     const { city } = parse(weatherQuery, req.query);
 
-    // 1) city -> coordinates (changes almost never, so it is cached for a long time)
     const geo = await cache.wrap(`geo:${city.toLowerCase()}`, ttl.geocode * 1000, async () => {
       const found = await weather.geocode(city);
       if (!found) throw new AppError(404, "CITY_NOT_FOUND", `City "${city}" was not found`);
       return found;
     });
 
-    // 2) coordinates -> current conditions (cached for a few minutes)
     const current = await cache.wrap(
       `weather:${geo.value.latitude},${geo.value.longitude}`,
       ttl.weather * 1000,

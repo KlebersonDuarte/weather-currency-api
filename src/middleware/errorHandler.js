@@ -6,7 +6,6 @@ export function notFound(req, res) {
   res.status(404).json(body("NOT_FOUND", `Route ${req.method} ${req.path} not found`));
 }
 
-// Express recognizes an error handler by its 4 parameters
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
@@ -15,7 +14,6 @@ export function errorHandler(err, req, res, next) {
   }
 
   if (err instanceof UpstreamError) {
-    // We are fine, the third-party API is not: 504 for slow, 502 for broken
     return err.kind === "timeout"
       ? res.status(504).json(body("UPSTREAM_TIMEOUT", "The data provider took too long to answer"))
       : res.status(502).json(body("UPSTREAM_ERROR", "The data provider is unavailable or sent an invalid answer"));

@@ -2,8 +2,6 @@ import { UpstreamError } from "./errors.js";
 
 const isTimeout = (err) => err?.name === "TimeoutError" || err?.name === "AbortError";
 
-// GET a JSON document with a hard timeout. Every failure becomes an UpstreamError,
-// so the rest of the code never has to know about fetch details.
 export async function fetchJson(url, { timeoutMs }) {
   try {
     const response = await fetch(url, {

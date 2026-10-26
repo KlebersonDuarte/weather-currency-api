@@ -10,8 +10,6 @@ import { weatherRouter } from "./routes/weather.js";
 import { currencyRouter } from "./routes/currency.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
-// The app is built by a function (not at import time) so tests can create
-// as many isolated instances as they need, each with its own config and cache.
 export function createApp(config) {
   const app = express();
   const cache = new TTLCache({ maxEntries: config.cacheMaxEntries });
@@ -40,7 +38,6 @@ export function createApp(config) {
     });
   }
 
-  // Health and info are never rate limited
   app.get("/health", (req, res) => res.json({ status: "ok" }));
   app.get("/", (req, res) =>
     res.json({
@@ -59,7 +56,7 @@ export function createApp(config) {
     rateLimit({
       windowMs: config.rateLimit.windowMs,
       limit: config.rateLimit.max,
-      standardHeaders: "draft-7", // RateLimit-* headers
+      standardHeaders: "draft-7",
       legacyHeaders: false,
       handler: (req, res) =>
         res.status(429).json({ error: { code: "RATE_LIMITED", message: "Too many requests, slow down" } }),

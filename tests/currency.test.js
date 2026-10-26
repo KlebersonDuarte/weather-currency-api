@@ -30,7 +30,7 @@ test("currency codes are case insensitive and the amount defaults to 1", async (
 
 test("rounds the result to 2 decimals", async () => {
   const body = await (await t.get("/api/currency/convert?from=EUR&to=GBP&amount=3.333")).json();
-  assert.equal(body.result, 2.83); // 3.333 * 0.85 = 2.83305
+  assert.equal(body.result, 2.83);
 });
 
 test("converting a currency to itself needs no provider call", async () => {

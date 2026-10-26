@@ -1,7 +1,6 @@
 import { createApp } from "../../src/app.js";
 import { startFakeUpstream } from "./fakeUpstream.js";
 
-// Starts the fake upstream and the real app (on random ports) and returns helpers.
 export async function startTestApp(overrides = {}) {
   const upstream = await startFakeUpstream();
 

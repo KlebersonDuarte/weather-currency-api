@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 
-// Loads .env without any dependency (real environment variables always win)
 if (existsSync(".env")) process.loadEnvFile(".env");
 
 function integer(name, fallback, { min = 0 } = {}) {
@@ -26,13 +25,11 @@ export function loadConfig() {
     trustProxy: text("TRUST_PROXY", "false") === "true",
     logRequests: text("LOG_REQUESTS", "true") !== "false",
 
-    // Third-party APIs (free, no key). Change them to point at a mirror or a fake in tests.
     geocodingUrl: text("OPEN_METEO_GEOCODING_URL", "https://geocoding-api.open-meteo.com/v1/search"),
     forecastUrl: text("OPEN_METEO_FORECAST_URL", "https://api.open-meteo.com/v1/forecast"),
     ratesUrl: text("FRANKFURTER_URL", "https://api.frankfurter.dev/v1"),
     timeoutMs: integer("REQUEST_TIMEOUT_MS", 5000, { min: 1 }),
 
-    // How long each kind of answer is kept in memory (seconds)
     cacheTtl: {
       geocode: integer("CACHE_TTL_GEOCODE_SECONDS", 86400),
       weather: integer("CACHE_TTL_WEATHER_SECONDS", 600),

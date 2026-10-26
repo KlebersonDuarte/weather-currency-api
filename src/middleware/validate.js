@@ -27,7 +27,6 @@ export const ratesQuery = z.object({
     .optional(),
 });
 
-// Validates `data` and returns the clean values, or throws a 400 AppError
 export function parse(schema, data) {
   const result = schema.safeParse(data);
   if (result.success) return result.data;

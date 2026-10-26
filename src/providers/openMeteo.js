@@ -1,10 +1,8 @@
 import { fetchJson } from "../httpClient.js";
 import { UpstreamError } from "../errors.js";
 
-// Open-Meteo: free weather API, no key needed. https://open-meteo.com
 export function createOpenMeteo({ geocodingUrl, forecastUrl, timeoutMs }) {
   return {
-    // City name -> coordinates (or null when nothing matches)
     async geocode(city) {
       const url = new URL(geocodingUrl);
       url.searchParams.set("name", city);
@@ -13,7 +11,7 @@ export function createOpenMeteo({ geocodingUrl, forecastUrl, timeoutMs }) {
       url.searchParams.set("format", "json");
 
       const data = await fetchJson(url, { timeoutMs });
-      const first = data?.results?.[0]; // the field is missing when nothing matches
+      const first = data?.results?.[0];
       if (!first) return null;
 
       return {
@@ -26,7 +24,6 @@ export function createOpenMeteo({ geocodingUrl, forecastUrl, timeoutMs }) {
       };
     },
 
-    // Coordinates -> current conditions (Celsius, km/h)
     async current({ latitude, longitude }) {
       const url = new URL(forecastUrl);
       url.searchParams.set("latitude", String(latitude));

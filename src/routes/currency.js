@@ -10,7 +10,6 @@ export function currencyRouter({ rates, cache, ttl }) {
   const loadRates = (base, symbols) =>
     cache.wrap(`rates:${base}:${symbols?.join(",") ?? "*"}`, ttl.rates * 1000, () => rates.rates({ base, symbols }));
 
-  // GET /api/currency/convert?from=USD&to=BRL&amount=100
   router.get("/convert", async (req, res) => {
     const { from, to, amount } = parse(convertQuery, req.query);
 
@@ -28,7 +27,6 @@ export function currencyRouter({ rates, cache, ttl }) {
     res.json({ from, to, amount, rate, result: round(amount * rate, 2), date: value.date, source: "frankfurter" });
   });
 
-  // GET /api/currency/rates?base=USD&symbols=BRL,EUR
   router.get("/rates", async (req, res) => {
     const { base, symbols } = parse(ratesQuery, req.query);
 
