@@ -27,7 +27,7 @@ test("the second request for the same city comes from the cache", async () => {
   const first = await t.get("/api/weather?city=Sao%20Paulo");
   assert.equal(first.headers.get("x-cache"), "MISS");
 
-  const second = await t.get("/api/weather?city=sao%20paulo"); // different case, same city
+  const second = await t.get("/api/weather?city=sao%20paulo");
   assert.equal(second.headers.get("x-cache"), "HIT");
 
   assert.equal(t.upstream.stats.geocode, 1);

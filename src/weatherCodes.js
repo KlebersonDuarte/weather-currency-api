@@ -1,4 +1,3 @@
-// WMO weather interpretation codes used by Open-Meteo
 const DESCRIPTIONS = {
   0: "Clear sky",
   1: "Mainly clear",

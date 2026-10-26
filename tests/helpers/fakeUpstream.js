@@ -1,7 +1,5 @@
 import http from "node:http";
 
-// A tiny fake of Open-Meteo and Frankfurter, so the tests never touch the internet.
-// `stats` counts how many times each route was called (used to prove the cache works).
 export async function startFakeUpstream() {
   const stats = { geocode: 0, forecast: 0, rates: 0 };
   const behavior = { delayMs: 0 };
@@ -35,7 +33,7 @@ export async function startFakeUpstream() {
           ],
         });
       }
-      return send(200, { generationtime_ms: 0.4 }); // no "results" field = no match
+      return send(200, { generationtime_ms: 0.4 });
     }
 
     if (url.pathname === "/forecast/v1/forecast") {
