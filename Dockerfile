@@ -1,5 +1,5 @@
 # ---- weather-currency-api ----
-FROM node:22-alpine
+FROM node:26-alpine
 
 ENV NODE_ENV=production
 WORKDIR /app
