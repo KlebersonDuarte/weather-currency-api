@@ -7,14 +7,22 @@ const round = (value, digits) => Number(value.toFixed(digits));
 export function currencyRouter({ rates, cache, ttl }) {
   const router = Router();
 
-  const loadRates = (base, symbols) =>
-    cache.wrap(`rates:${base}:${symbols?.join(",") ?? "*"}`, ttl.rates * 1000, () => rates.rates({ base, symbols }));
+  const loadRates = (base, symbols) => {
+    // Normalized so that "BRL,EUR" and "EUR,BRL" share one cache entry and one provider call.
+    const wanted = symbols ? [...new Set(symbols)].sort() : undefined;
+    return cache.wrap(`rates:${base}:${wanted?.join(",") ?? "*"}`, ttl.rates * 1000, () =>
+      rates.rates({ base, symbols: wanted }),
+    );
+  };
 
   router.get("/convert", async (req, res) => {
     const { from, to, amount } = parse(convertQuery, req.query);
 
     if (from === to) {
-      return res.json({ from, to, amount, rate: 1, result: amount, date: null, source: "frankfurter" });
+      // Still asks the provider (cached) so that an unknown code like ZZZ is rejected.
+      const { value, hit } = await loadRates(from);
+      res.set("X-Cache", hit ? "HIT" : "MISS");
+      return res.json({ from, to, amount, rate: 1, result: amount, date: value.date, source: "frankfurter" });
     }
 
     const { value, hit } = await loadRates(from, [to]);

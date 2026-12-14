@@ -25,7 +25,11 @@ export function createApp(config) {
   if (config.trustProxy) app.set("trust proxy", 1);
 
   app.use(helmet());
-  app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",") }));
+  const allowedOrigins = config.corsOrigin
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.use(cors({ origin: config.corsOrigin.trim() === "*" ? true : allowedOrigins }));
 
   if (config.logRequests) {
     app.use((req, res, next) => {
