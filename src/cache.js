@@ -36,7 +36,7 @@ export class TTLCache {
     if (!pending) {
       pending = loader()
         .then((value) => {
-          this.set(key, value, ttlMs);
+          this.set(key, value, typeof ttlMs === "function" ? ttlMs(value) : ttlMs);
           return value;
         })
         .finally(() => this.inflight.delete(key));

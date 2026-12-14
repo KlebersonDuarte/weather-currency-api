@@ -74,3 +74,14 @@ test("a slow provider becomes 504 UPSTREAM_TIMEOUT", async () => {
     await slow.close();
   }
 });
+
+test("an unknown city is cached briefly, so a repeated typo does not call the provider again", async () => {
+  t.cache.clear();
+  const before = t.upstream.stats.geocode;
+
+  await t.get("/api/weather?city=Nowhereland");
+  const second = await t.get("/api/weather?city=Nowhereland");
+
+  assert.equal(second.status, 404);
+  assert.equal(t.upstream.stats.geocode, before + 1);
+});

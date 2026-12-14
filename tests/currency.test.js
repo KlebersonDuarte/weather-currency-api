@@ -33,12 +33,33 @@ test("rounds the result to 2 decimals", async () => {
   assert.equal(body.result, 2.83);
 });
 
-test("converting a currency to itself needs no provider call", async () => {
+test("converting a currency to itself validates the code once, then uses the cache", async () => {
+  t.cache.clear();
   const before = t.upstream.stats.rates;
-  const body = await (await t.get("/api/currency/convert?from=USD&to=USD&amount=42")).json();
 
-  assert.equal(body.result, 42);
-  assert.equal(t.upstream.stats.rates, before);
+  const first = await t.get("/api/currency/convert?from=USD&to=USD&amount=42");
+  const second = await t.get("/api/currency/convert?from=USD&to=USD&amount=7");
+
+  assert.equal((await first.json()).result, 42);
+  assert.equal(second.headers.get("x-cache"), "HIT");
+  assert.equal(t.upstream.stats.rates, before + 1);
+});
+
+test("an unknown currency converted to itself is a 404, not a fake rate of 1", async () => {
+  const res = await t.get("/api/currency/convert?from=ZZZ&to=ZZZ&amount=5");
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error.code, "CURRENCY_NOT_SUPPORTED");
+});
+
+test("the order of symbols does not create a second cache entry", async () => {
+  t.cache.clear();
+  t.upstream.stats.rates = 0;
+
+  await t.get("/api/currency/rates?base=USD&symbols=BRL,EUR");
+  const second = await t.get("/api/currency/rates?base=USD&symbols=EUR,BRL");
+
+  assert.equal(second.headers.get("x-cache"), "HIT");
+  assert.equal(t.upstream.stats.rates, 1);
 });
 
 test("rates are cached", async () => {
