@@ -173,6 +173,21 @@ npm run lint
 
 26 tests: unit tests for the cache, plus integration tests that start the **real app** and a **fake of the two providers** (a small HTTP server inside the test), so they never touch the internet and can reproduce situations that are hard to get from the real services: a provider returning `500`, invalid JSON, taking too long, or an unknown city. They prove, among other things, that the second request is served from the cache with no provider call, and that rate limiting answers `429`.
 
+## Security
+
+A `security` workflow runs a layered scan on every push and pull request,
+separate from CI:
+
+- **Gitleaks** — secret scanning.
+- **Semgrep** (`p/owasp-top-ten`) — static analysis.
+- **Trivy** — dependency (SCA), Dockerfile misconfiguration, and container image
+  scanning, blocking on fixable HIGH/CRITICAL issues.
+- **OWASP ZAP** baseline — passive dynamic scan against the running container.
+
+Actions are pinned by commit SHA and scanner images by digest. The runtime image
+is hardened: OS packages are patched, the base image is pinned by digest, and
+`npm` is removed after install, since the service only needs `node` at runtime.
+
 ## Limitations and next steps
 
 - The cache lives in memory, so it is per instance and cleared on restart. With several instances you would move it to Redis (the `TTLCache` interface is small on purpose).
