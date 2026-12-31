@@ -1,0 +1,87 @@
+name: security
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.24.3"
+  TRIVY: aquasec/trivy@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+  ZAP: ghcr.io/zaproxy/zaproxy@sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8
+
+jobs:
+  secrets:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install gitleaks
+        run: |
+          curl -sSL "https://github.com/zricethezav/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+      - name: Gitleaks scan
+        run: /tmp/gitleaks dir . --redact -v
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Semgrep scan
+        run: pipx run semgrep scan --config p/owasp-top-ten --error --sarif --output semgrep.sarif src
+      - name: Upload SARIF to code scanning (best effort)
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          sarif_file: semgrep.sarif
+
+  deps:
+    name: Dependency scan (Trivy SCA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Trivy dependency scan (blocking)
+        run: >-
+          docker run --rm -v "$PWD:/scan" -v "$PWD/.trivycache:/root/.cache" "$TRIVY"
+          fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --no-progress /scan
+
+  image:
+    name: Image scan (Trivy config + image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Dockerfile misconfig scan (blocking)
+        run: >-
+          docker run --rm -v "$PWD:/scan" -v "$PWD/.trivycache:/root/.cache" "$TRIVY"
+          config --severity HIGH,CRITICAL --exit-code 1 --quiet /scan
+      - name: Build image
+        run: docker build -t weather-currency-api:ci .
+      - name: Image vulnerability scan (blocking)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivycache:/root/.cache" "$TRIVY"
+          image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --no-progress weather-currency-api:ci
+
+  dast:
+    name: Dynamic scan (ZAP baseline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Start app and run ZAP baseline
+        run: |
+          docker compose up -d --build --wait --wait-timeout 150
+          chmod -R a+rwX .zap
+          docker run --rm --network host -v "$PWD/.zap:/zap/wrk:rw" "$ZAP" \
+            zap-baseline.py -t http://localhost:3002 -c rules.tsv -I
+          code=$?
+          docker compose down -v || true
+          exit $code
